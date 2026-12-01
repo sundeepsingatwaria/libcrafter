@@ -564,11 +564,18 @@ Packet* Packet::SocketSendRecv(int raw, const string& iface, double timeout,
 	}
 
 	IPLayer *ip_layer = GetLayer<IPLayer>();
+
+	// An IPv4 packet may be transmitted over an interface that
+	// has no IPv4 address (for example, IPv4 via an IPv6 next hop).
+	// An unknown netmask is valid for BPF filters that do not
+	// depend on IPv4 broadcast address matching.
+
+	maskp = PCAP_NETMASK_UNKNOWN;
+
 	if (ip_layer && ip_layer->GetID() == IP::PROTO)
 		/* Get the IP subnet mask of the device, so we set a filter on it */
 		if (pcap_lookupnet (device, &netp, &maskp, libcap_errbuf) == -1)
-			throw std::runtime_error("Packet::GetFilter() : Error getting device"
-					"information " + string(libcap_errbuf));
+			maskp = PCAP_NETMASK_UNKNOWN;
 
 	/* ----------- Begin Critical area ---------------- */
 
